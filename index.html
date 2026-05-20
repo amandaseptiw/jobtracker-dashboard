@@ -643,52 +643,36 @@
     <div class="toast-container" id="toastContainer"></div>
 
 
-    <script type="module">
-        // 1. Import Firebase versi 12.13.0 (Sesuai dengan project kamu)
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+    <script>
+        // MASUKKAN URL WEB APP GOOGLE SCRIPT KAMU DI SINI!
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbymr1_TnNGbAbNoGiHnkpH17fcP6glLYzZ2qW945wTjahkJaJd2QOI3TieSCWUrbro/exec'; 
 
-        // 2. Konfigurasi Firebase kamu
-        const firebaseConfig = {
-            apiKey: "AIzaSyBNG2CkMoItAvtFzsg2sK-K6njQMPrfbNw",
-            authDomain: "job-tracker-dashboard-cabb1.firebaseapp.com",
-            projectId: "job-tracker-dashboard-cabb1",
-            storageBucket: "job-tracker-dashboard-cabb1.firebasestorage.app",
-            messagingSenderId: "1043712234623",
-            appId: "1:1043712234623:web:74e1c52f561071c4849b4a"
-        };
-        
-        // 3. Inisialisasi Firebase & Firestore
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-
-        // Jalur database disederhanakan langsung ke koleksi 'jobs'
-        const jobsRef = collection(db, 'jobs');
-
-        // Global State
         let jobsData = []; 
 
-        // Ubah status header menjadi tersambung
-        document.getElementById('userStatus').innerHTML = `<i class="ph-fill ph-check-circle" style="color: var(--success);"></i> Tersambung ke Firebase`;
+        // Update status UI
+        document.getElementById('userStatus').innerHTML = `<i class="ph-fill ph-check-circle" style="color: var(--success);"></i> Tersambung ke Sheets`;
 
-        // 4. Fungsi Mengambil Data (Read) secara Real-time
-        onSnapshot(jobsRef, (snapshot) => {
-            jobsData = [];
-            snapshot.forEach((doc) => {
-                jobsData.push({ id: doc.id, ...doc.data() });
-            });
-            
-            // Urutkan dari yang terbaru
-            jobsData.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
-            
-            renderTable(jobsData);
-            updateStats(jobsData);
-        }, (error) => {
-            console.error("Error fetching data:", error);
-            document.getElementById('tableBody').innerHTML = `<tr><td colspan="11" style="text-align:center; color:red;">Gagal memuat data. Pastikan rules Firestore sudah 'test mode'.</td></tr>`;
-        });
+        // 1. Ambil Data dari Google Sheets (Read)
+        async function fetchData() {
+            try {
+                const response = await fetch(SCRIPT_URL);
+                jobsData = await response.json();
+                
+                // Urutkan data dari yang terbaru berdasarkan tanggal melamar
+                jobsData.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+                
+                renderTable(jobsData);
+                updateStats(jobsData);
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                document.getElementById('tableBody').innerHTML = `<tr><td colspan="11" style="text-align:center; color:red;">Gagal memuat data dari Spreadsheet.</td></tr>`;
+            }
+        }
 
-        // 5. Fungsi Render Tabel
+        // Panggil data saat pertama kali buka web
+        fetchData();
+
+        // 2. Render Tabel
         function renderTable(dataArray) {
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = "";
@@ -706,9 +690,7 @@
                     <td>${escapeHtml(job.posisi)}</td>
                     <td>${formatDate(job.tanggal)}</td>
                     <td><span class="badge badge-${job.status.toLowerCase()}">${job.status}</span></td>
-                    <td>
-                        ${job.infoLoker ? `<a href="${job.infoLoker.startsWith('http') ? job.infoLoker : '#'}" target="_blank" class="cell-truncate" style="color: var(--info); text-decoration: none;" title="${escapeHtml(job.infoLoker)}">${escapeHtml(job.infoLoker)}</a>` : '-'}
-                    </td>
+                    <td>${job.infoLoker ? `<a href="${job.infoLoker.startsWith('http') ? job.infoLoker : '#'}" target="_blank" class="cell-truncate" style="color: var(--info); text-decoration: none;" title="${escapeHtml(job.infoLoker)}">${escapeHtml(job.infoLoker)}</a>` : '-'}</td>
                     <td>${escapeHtml(job.lokasi || '-')}</td>
                     <td>${escapeHtml(job.salary || '-')}</td>
                     <td>${job.tanggalInterview ? formatDate(job.tanggalInterview) : '-'}</td>
@@ -724,7 +706,7 @@
             });
         }
 
-        // 6. Fungsi Update Statistik
+        // 3. Update Statistik
         function updateStats(dataArray) {
             let applied = 0, dilihat = 0, psikotes = 0, interview = 0, offering = 0, rejected = 0;
             dataArray.forEach(job => {
@@ -744,13 +726,10 @@
             document.getElementById('statRejected').innerText = rejected;
         }
 
-        // 7. Fungsi Simpan (Create & Update)
+        // 4. Simpan Data (Create & Update)
         window.submitForm = async function() {
             const form = document.getElementById('jobForm');
-            if(!form.checkValidity()) {
-                form.reportValidity();
-                return;
-            }
+            if(!form.checkValidity()) { form.reportValidity(); return; }
 
             const saveBtn = document.getElementById('saveBtn');
             saveBtn.disabled = true;
@@ -758,6 +737,7 @@
 
             const docId = document.getElementById('docId').value;
             const jobData = {
+                id: docId,
                 perusahaan: document.getElementById('perusahaan').value.trim(),
                 posisi: document.getElementById('posisi').value.trim(),
                 tanggal: document.getElementById('tanggal').value,
@@ -766,23 +746,25 @@
                 salary: document.getElementById('salary').value.trim(),
                 infoLoker: document.getElementById('infoLoker').value.trim(),
                 tanggalInterview: document.getElementById('tanggalInterview').value,
-                note: document.getElementById('note').value.trim(),
-                updatedAt: serverTimestamp()
+                note: document.getElementById('note').value.trim()
+            };
+
+            const payload = {
+                action: docId ? 'update' : 'create',
+                data: jobData
             };
 
             try {
-                if (docId) {
-                    const docRef = doc(db, 'jobs', docId);
-                    await updateDoc(docRef, jobData);
-                    showToast("Data lamaran berhasil diupdate!", "success");
-                } else {
-                    jobData.createdAt = serverTimestamp();
-                    await addDoc(jobsRef, jobData);
-                    showToast("Lamaran baru berhasil ditambahkan!", "success");
-                }
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                
+                showToast(docId ? "Data berhasil diupdate!" : "Lamaran baru ditambahkan!", "success");
                 closeModal('formModal');
+                fetchData(); // Muat ulang data
             } catch (error) {
-                console.error("Error saving document: ", error);
+                console.error("Error saving:", error);
                 showToast("Gagal menyimpan data.", "error");
             } finally {
                 saveBtn.disabled = false;
@@ -790,7 +772,7 @@
             }
         };
 
-        // 8. Fungsi Hapus (Delete)
+        // 5. Hapus Data
         window.confirmDelete = function(id, companyName) {
             document.getElementById('deleteDocId').value = id;
             document.getElementById('deleteCompanyName').innerText = companyName;
@@ -800,17 +782,20 @@
         window.executeDelete = async function() {
             const id = document.getElementById('deleteDocId').value;
             const btn = document.getElementById('confirmDeleteBtn');
-            
             btn.disabled = true;
             btn.innerHTML = `<i class="ph ph-spinner ph-spin"></i> Menghapus...`;
 
+            const payload = { action: 'delete', id: id };
+
             try {
-                const docRef = doc(db, 'jobs', id);
-                await deleteDoc(docRef);
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
                 showToast("Data berhasil dihapus.", "success");
                 closeModal('deleteModal');
+                fetchData(); // Muat ulang data
             } catch (error) {
-                console.error("Error deleting document: ", error);
                 showToast("Gagal menghapus data.", "error");
             } finally {
                 btn.disabled = false;
@@ -861,6 +846,30 @@
             renderTable(filteredData);
         });
 
+        // ==========================================
+        // FITUR DARK MODE (Tetap ada)
+        // ==========================================
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            if(themeToggleBtn) themeToggleBtn.innerHTML = '<i class="ph ph-sun"></i>';
+        }
+        if(themeToggleBtn) {
+            themeToggleBtn.addEventListener('click', () => {
+                let currentTheme = document.documentElement.getAttribute('data-theme');
+                if (currentTheme === 'dark') {
+                    document.documentElement.removeAttribute('data-theme');
+                    localStorage.setItem('theme', 'light');
+                    themeToggleBtn.innerHTML = '<i class="ph ph-moon"></i>';
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    localStorage.setItem('theme', 'dark');
+                    themeToggleBtn.innerHTML = '<i class="ph ph-sun"></i>';
+                }
+            });
+        }
+
         // Helpers
         function formatDate(dateString) {
             if (!dateString) return '-';
@@ -868,12 +877,10 @@
             try { return new Date(dateString).toLocaleDateString('id-ID', options); } 
             catch (e) { return dateString; }
         }
-
         function escapeHtml(unsafe) {
             if (!unsafe) return "";
             return unsafe.toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
-
         window.showToast = function(message, type = 'success') {
             const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
@@ -882,42 +889,8 @@
             toast.innerHTML = `${icon} <div>${message}</div>`;
             container.appendChild(toast);
             setTimeout(() => toast.classList.add('show'), 10);
-            setTimeout(() => {
-                toast.classList.remove('show');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
         }
-
-        // ==========================================
-        // FITUR DARK MODE / LIGHT MODE
-        // ==========================================
-        const themeToggleBtn = document.getElementById('themeToggle');
-        
-        // Cek apakah ada tema yang tersimpan di LocalStorage
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        
-        // Terapkan tema saat halaman pertama kali dimuat
-        if (savedTheme === 'dark') {
-            document.documentElement.setAttribute('data-theme', 'dark');
-            themeToggleBtn.innerHTML = '<i class="ph ph-sun"></i>';
-        }
-
-        // Fungsi ketika tombol ditekan
-        themeToggleBtn.addEventListener('click', () => {
-            let currentTheme = document.documentElement.getAttribute('data-theme');
-            
-            if (currentTheme === 'dark') {
-                // Ubah ke Light Mode
-                document.documentElement.removeAttribute('data-theme');
-                localStorage.setItem('theme', 'light');
-                themeToggleBtn.innerHTML = '<i class="ph ph-moon"></i>';
-            } else {
-                // Ubah ke Dark Mode
-                document.documentElement.setAttribute('data-theme', 'dark');
-                localStorage.setItem('theme', 'dark');
-                themeToggleBtn.innerHTML = '<i class="ph ph-sun"></i>';
-            }
-        });
     </script>
 </body>
 </html>
