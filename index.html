@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Application Tracker</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons untuk Ikon yang modern -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg-body: #F3F4F6;
+            --bg-card: #FFFFFF;
+            --text-main: #111827;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+            --success: #10B981;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --info: #3B82F6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            background: var(--bg-card);
+            padding: 1.5rem 2rem;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .header-title h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .header-title h1 i { color: var(--primary); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background-color: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover { transform: translateY(-5px); }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .icon-applied { background: #DBEAFE; color: #1D4ED8; }
+        .icon-dilihat { background: #F3E8FF; color: #7E22CE; }
+        .icon-psikotes { background: #CCFBF1; color: #0F766E; }
+        .icon-interview { background: #FEF3C7; color: #B45309; }
+        .icon-offered, .icon-offering { background: #D1FAE5; color: #047857; }
+        .icon-rejected { background: #FEE2E2; color: #B91C1C; }
+
+        .stat-info h3 {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .stat-info .number {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-top: 0.25rem;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1.25rem;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.75rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            outline: none;
+            transition: border-color 0.2s;
+            font-size: 0.95rem;
+        }
+        .search-box input:focus { border-color: var(--primary); }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-danger:hover { background-color: #DC2626; }
+
+        .btn-outline { background-color: white; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-outline:hover { background-color: var(--bg-body); }
+
+        .btn-icon {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; border: none; font-size: 1.1rem;
+            transition: background 0.2s;
+        }
+        .btn-icon.edit { background: #DBEAFE; color: #1D4ED8; }
+        .btn-icon.edit:hover { background: #BFDBFE; }
+        .btn-icon.delete { background: #FEE2E2; color: #B91C1C; }
+        .btn-icon.delete:hover { background: #FECACA; }
+
+        .table-wrapper {
+            background: var(--bg-card);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1200px; /* Force minimum width for scroll */
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.875rem;
+        }
+
+        th {
+            background-color: #F9FAFB;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: #F9FAFB; }
+
+        .cell-truncate {
+            max-width: 150px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .badge-applied { background-color: #E0E7FF; color: #3730A3; }
+        .badge-dilihat { background-color: #F3E8FF; color: #7E22CE; }
+        .badge-psikotes { background-color: #CCFBF1; color: #0F766E; }
+        .badge-interview { background-color: #FEF3C7; color: #B45309; }
+        .badge-offered, .badge-offering { background-color: #D1FAE5; color: #047857; }
+        .badge-rejected { background-color: #FEE2E2; color: #B91C1C; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .modal-overlay.active .modal { transform: translateY(0); }
+
+        .modal-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 { font-size: 1.25rem; font-weight: 700; }
+        .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); }
+        .close-btn:hover { color: var(--text-main); }
+
+        .modal-body {
+            padding: 1.5rem 2rem;
+            overflow-y: auto;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-group.full-width { grid-column: span 2; }
+        
+        .form-group label {
+            display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--text-main);
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border); outline: none; font-size: 0.95rem; background: #F9FAFB;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); background: #FFF; }
+
+        .modal-footer {
+            padding: 1.5rem 2rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 1100;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            background: #333;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+        }
+
+        .toast.show { transform: translateX(0); }
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.error { border-left: 4px solid var(--danger); }
+
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .form-group.full-width { grid-column: span 1; }
+            .container { padding: 1rem; }
+            header { flex-direction: column; gap: 1rem; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="header-title">
+                <h1><i class="ph-fill ph-briefcase"></i> JobTracker Manda</h1>
+            </div>
+            <div id="userStatus" style="font-size: 0.875rem; color: var(--text-muted);"><i class="ph ph-spinner ph-spin"></i> Menghubungkan ke database...</div>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon icon-applied"><i class="ph ph-paper-plane-right"></i></div>
+                <div class="stat-info">
+                    <h3>Total Applied</h3>
+                    <div class="number" id="statApplied">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon icon-dilihat"><i class="ph ph-eye"></i></div>
+                <div class="stat-info">
+                    <h3>Dilihat Perusahaan</h3>
+                    <div class="number" id="statDilihat">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon icon-psikotes"><i class="ph ph-pencil-line"></i></div>
+                <div class="stat-info">
+                    <h3>Psikotes</h3>
+                    <div class="number" id="statPsikotes">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon icon-interview"><i class="ph ph-users"></i></div>
+                <div class="stat-info">
+                    <h3>Interview Process</h3>
+                    <div class="number" id="statInterview">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon icon-offering"><i class="ph ph-handshake"></i></div>
+                <div class="stat-info">
+                    <h3>Offering</h3>
+                    <div class="number" id="statOffering">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon icon-rejected"><i class="ph ph-x-circle"></i></div>
+                <div class="stat-info">
+                    <h3>Rejected</h3>
+                    <div class="number" id="statRejected">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="search-box">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Cari posisi atau nama perusahaan...">
+            </div>
+            <button class="btn btn-primary" onclick="openModal('add')">
+                <i class="ph ph-plus"></i> Tambah Lamaran
+            </button>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-wrapper">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nama Perusahaan</th>
+                            <th>Posisi</th>
+                            <th>Tanggal Melamar</th>
+                            <th>Status</th>
+                            <th>Info Loker</th>
+                            <th>Lokasi</th>
+                            <th>Salary</th>
+                            <th>Tgl Interview</th>
+                            <th>Note</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="11" style="text-align: center; padding: 2rem;"><i class="ph ph-spinner ph-spin" style="font-size: 2rem; color: var(--primary);"></i> Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Modal (Add/Edit) -->
+    <div class="modal-overlay" id="formModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">Tambah Lamaran Baru</h2>
+                <button class="close-btn" onclick="closeModal('formModal')"><i class="ph ph-x"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="jobForm">
+                    <input type="hidden" id="docId">
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Nama Perusahaan *</label>
+                            <input type="text" id="perusahaan" required placeholder="PT Contoh Sukses">
+                        </div>
+                        <div class="form-group">
+                            <label>Posisi / Job Title *</label>
+                            <input type="text" id="posisi" required placeholder="Frontend Developer">
+                        </div>
+                        <div class="form-group">
+                            <label>Tanggal Melamar *</label>
+                            <input type="date" id="tanggal" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Status *</label>
+                            <select id="status" required>
+                                <option value="Applied">Applied (Baru Melamar)</option>
+                                <option value="Dilihat">Dilihat Perusahaan</option>
+                                <option value="Psikotes">Psikotes</option>
+                                <option value="Interview">Interview Process</option>
+                                <option value="Offering">Offering (Diterima)</option>
+                                <option value="Rejected">Rejected (Ditolak)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Lokasi</label>
+                            <input type="text" id="lokasi" placeholder="Jakarta / WFH">
+                        </div>
+                        <div class="form-group">
+                            <label>Salary (Opsional)</label>
+                            <input type="text" id="salary" placeholder="Rp 8jt - 10jt">
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Info Loker (Sumber/Link)</label>
+                            <input type="text" id="infoLoker" placeholder="https://linkedin.com/... atau Jobstreet">
+                        </div>
+                        <div class="form-group">
+                            <label>Tanggal Interview (Opsional)</label>
+                            <input type="date" id="tanggalInterview">
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Note / Catatan</label>
+                            <textarea id="note" rows="3" placeholder="Informasi tambahan..."></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('formModal')">Batal</button>
+                <button type="button" class="btn btn-primary" id="saveBtn" onclick="submitForm()">Simpan Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal" style="max-width: 400px;">
+            <div class="modal-header" style="border:none; padding-bottom: 0;">
+                <h2 style="color: var(--danger);"><i class="ph-fill ph-warning-circle"></i> Hapus Data?</h2>
+            </div>
+            <div class="modal-body">
+                <p>Apakah kamu yakin ingin menghapus data lamaran di <strong id="deleteCompanyName"></strong>? Data yang dihapus tidak dapat dikembalikan.</p>
+                <input type="hidden" id="deleteDocId">
+            </div>
+            <div class="modal-footer" style="border:none;">
+                <button class="btn btn-outline" onclick="closeModal('deleteModal')">Batal</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn" onclick="executeDelete()">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+
+    <script type="module">
+        // 1. Import Firebase versi 12.13.0 (Sesuai dengan project kamu)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+        // 2. Konfigurasi Firebase kamu
+        const firebaseConfig = {
+            apiKey: "AIzaSyBNG2CkMoItAvtFzsg2sK-K6njQMPrfbNw",
+            authDomain: "job-tracker-dashboard-cabb1.firebaseapp.com",
+            projectId: "job-tracker-dashboard-cabb1",
+            storageBucket: "job-tracker-dashboard-cabb1.firebasestorage.app",
+            messagingSenderId: "1043712234623",
+            appId: "1:1043712234623:web:74e1c52f561071c4849b4a"
+        };
+        
+        // 3. Inisialisasi Firebase & Firestore
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Jalur database disederhanakan langsung ke koleksi 'jobs'
+        const jobsRef = collection(db, 'jobs');
+
+        // Global State
+        let jobsData = []; 
+
+        // Ubah status header menjadi tersambung
+        document.getElementById('userStatus').innerHTML = `<i class="ph-fill ph-check-circle" style="color: var(--success);"></i> Tersambung ke Firebase`;
+
+        // 4. Fungsi Mengambil Data (Read) secara Real-time
+        onSnapshot(jobsRef, (snapshot) => {
+            jobsData = [];
+            snapshot.forEach((doc) => {
+                jobsData.push({ id: doc.id, ...doc.data() });
+            });
+            
+            // Urutkan dari yang terbaru
+            jobsData.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+            
+            renderTable(jobsData);
+            updateStats(jobsData);
+        }, (error) => {
+            console.error("Error fetching data:", error);
+            document.getElementById('tableBody').innerHTML = `<tr><td colspan="11" style="text-align:center; color:red;">Gagal memuat data. Pastikan rules Firestore sudah 'test mode'.</td></tr>`;
+        });
+
+        // 5. Fungsi Render Tabel
+        function renderTable(dataArray) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = "";
+
+            if (dataArray.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding: 2rem; color: var(--text-muted);">Belum ada data lamaran. Klik "Tambah Lamaran" untuk memulai.</td></tr>`;
+                return;
+            }
+
+            dataArray.forEach((job, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td style="font-weight: 600; color: var(--text-main);">${escapeHtml(job.perusahaan)}</td>
+                    <td>${escapeHtml(job.posisi)}</td>
+                    <td>${formatDate(job.tanggal)}</td>
+                    <td><span class="badge badge-${job.status.toLowerCase()}">${job.status}</span></td>
+                    <td>
+                        ${job.infoLoker ? `<a href="${job.infoLoker.startsWith('http') ? job.infoLoker : '#'}" target="_blank" class="cell-truncate" style="color: var(--info); text-decoration: none;" title="${escapeHtml(job.infoLoker)}">${escapeHtml(job.infoLoker)}</a>` : '-'}
+                    </td>
+                    <td>${escapeHtml(job.lokasi || '-')}</td>
+                    <td>${escapeHtml(job.salary || '-')}</td>
+                    <td>${job.tanggalInterview ? formatDate(job.tanggalInterview) : '-'}</td>
+                    <td><span class="cell-truncate" title="${escapeHtml(job.note || '-')}">${escapeHtml(job.note || '-')}</span></td>
+                    <td>
+                        <div style="display:flex; gap:0.5rem;">
+                            <button class="btn-icon edit" title="Edit" onclick="openModal('edit', '${job.id}')"><i class="ph ph-pencil-simple"></i></button>
+                            <button class="btn-icon delete" title="Hapus" onclick="confirmDelete('${job.id}', '${escapeHtml(job.perusahaan).replace(/'/g, "\\'")}')"><i class="ph ph-trash"></i></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 6. Fungsi Update Statistik
+        function updateStats(dataArray) {
+            let applied = 0, dilihat = 0, psikotes = 0, interview = 0, offering = 0, rejected = 0;
+            dataArray.forEach(job => {
+                if(job.status === 'Applied') applied++;
+                else if(job.status === 'Dilihat') dilihat++;
+                else if(job.status === 'Psikotes') psikotes++;
+                else if(job.status === 'Interview') interview++;
+                else if(job.status === 'Offering' || job.status === 'Offered') offering++;
+                else if(job.status === 'Rejected') rejected++;
+            });
+
+            document.getElementById('statApplied').innerText = applied;
+            document.getElementById('statDilihat').innerText = dilihat;
+            document.getElementById('statPsikotes').innerText = psikotes;
+            document.getElementById('statInterview').innerText = interview;
+            document.getElementById('statOffering').innerText = offering;
+            document.getElementById('statRejected').innerText = rejected;
+        }
+
+        // 7. Fungsi Simpan (Create & Update)
+        window.submitForm = async function() {
+            const form = document.getElementById('jobForm');
+            if(!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = `<i class="ph ph-spinner ph-spin"></i> Menyimpan...`;
+
+            const docId = document.getElementById('docId').value;
+            const jobData = {
+                perusahaan: document.getElementById('perusahaan').value.trim(),
+                posisi: document.getElementById('posisi').value.trim(),
+                tanggal: document.getElementById('tanggal').value,
+                status: document.getElementById('status').value,
+                lokasi: document.getElementById('lokasi').value.trim(),
+                salary: document.getElementById('salary').value.trim(),
+                infoLoker: document.getElementById('infoLoker').value.trim(),
+                tanggalInterview: document.getElementById('tanggalInterview').value,
+                note: document.getElementById('note').value.trim(),
+                updatedAt: serverTimestamp()
+            };
+
+            try {
+                if (docId) {
+                    const docRef = doc(db, 'jobs', docId);
+                    await updateDoc(docRef, jobData);
+                    showToast("Data lamaran berhasil diupdate!", "success");
+                } else {
+                    jobData.createdAt = serverTimestamp();
+                    await addDoc(jobsRef, jobData);
+                    showToast("Lamaran baru berhasil ditambahkan!", "success");
+                }
+                closeModal('formModal');
+            } catch (error) {
+                console.error("Error saving document: ", error);
+                showToast("Gagal menyimpan data.", "error");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerText = "Simpan Data";
+            }
+        };
+
+        // 8. Fungsi Hapus (Delete)
+        window.confirmDelete = function(id, companyName) {
+            document.getElementById('deleteDocId').value = id;
+            document.getElementById('deleteCompanyName').innerText = companyName;
+            document.getElementById('deleteModal').classList.add('active');
+        };
+
+        window.executeDelete = async function() {
+            const id = document.getElementById('deleteDocId').value;
+            const btn = document.getElementById('confirmDeleteBtn');
+            
+            btn.disabled = true;
+            btn.innerHTML = `<i class="ph ph-spinner ph-spin"></i> Menghapus...`;
+
+            try {
+                const docRef = doc(db, 'jobs', id);
+                await deleteDoc(docRef);
+                showToast("Data berhasil dihapus.", "success");
+                closeModal('deleteModal');
+            } catch (error) {
+                console.error("Error deleting document: ", error);
+                showToast("Gagal menghapus data.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Ya, Hapus";
+            }
+        };
+
+        // Modal Controls
+        window.openModal = function(action, id = null) {
+            const modalTitle = document.getElementById('modalTitle');
+            const form = document.getElementById('jobForm');
+            
+            if (action === 'add') {
+                form.reset();
+                document.getElementById('docId').value = '';
+                document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+                modalTitle.innerText = "Tambah Lamaran Baru";
+            } else if (action === 'edit' && id) {
+                const job = jobsData.find(j => j.id === id);
+                if (job) {
+                    document.getElementById('docId').value = job.id;
+                    document.getElementById('perusahaan').value = job.perusahaan || '';
+                    document.getElementById('posisi').value = job.posisi || '';
+                    document.getElementById('tanggal').value = job.tanggal || '';
+                    document.getElementById('status').value = job.status || 'Applied';
+                    document.getElementById('lokasi').value = job.lokasi || '';
+                    document.getElementById('salary').value = job.salary || '';
+                    document.getElementById('infoLoker').value = job.infoLoker || '';
+                    document.getElementById('tanggalInterview').value = job.tanggalInterview || '';
+                    document.getElementById('note').value = job.note || '';
+                    modalTitle.innerText = "Update Data Lamaran";
+                }
+            }
+            document.getElementById('formModal').classList.add('active');
+        };
+
+        window.closeModal = function(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        };
+
+        // Fitur Cari
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredData = jobsData.filter(job => 
+                (job.perusahaan && job.perusahaan.toLowerCase().includes(searchTerm)) ||
+                (job.posisi && job.posisi.toLowerCase().includes(searchTerm))
+            );
+            renderTable(filteredData);
+        });
+
+        // Helpers
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            try { return new Date(dateString).toLocaleDateString('id-ID', options); } 
+            catch (e) { return dateString; }
+        }
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return "";
+            return unsafe.toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'success' ? '<i class="ph-fill ph-check-circle" style="color: var(--success); font-size: 1.5rem;"></i>' : '<i class="ph-fill ph-warning-circle" style="color: var(--danger); font-size: 1.5rem;"></i>';
+            toast.innerHTML = `${icon} <div>${message}</div>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
